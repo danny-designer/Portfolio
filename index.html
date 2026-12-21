@@ -719,16 +719,25 @@ nav{transition:transform .8s cubic-bezier(.16,1,.3,1)}
 @media(max-width:900px){.gdh-pin{margin-top:61px;height:155vh}.gdh-pin .gdh-home{top:61px}}
 @media(prefers-reduced-motion:reduce){.gdh-pin{height:auto}.gdh-pin .gdh-home{position:relative;top:0}.gdh-name .ch i{transition:none;transform:none}}
 
-/* count loader */
+/* intro cover */
 .cin-loader{position:fixed;inset:0;z-index:300;background:#0B0B0C;transition:opacity .7s ease}
 .cin-loader.done{opacity:0;pointer-events:none}
-.cin-count{position:absolute;right:40px;bottom:24px;font-family:var(--serif);font-size:clamp(90px,13vw,200px);line-height:.8;color:#F3ECDC;font-variant-numeric:tabular-nums}
 .gdh-pin.hold .gdh-canvas{opacity:0!important;transition:none!important}
 .gdh-pin.hold .gdh-name .ch i{transform:translateY(110%)!important;transition:none!important}
 .gdh-pin.hold .gdh-meta,.gdh-pin.hold .gdh-foot{opacity:0}
 .gdh-meta,.gdh-foot{transition:opacity .9s ease}
-@media(max-width:900px){.cin-count{right:22px;bottom:18px}}
 @media(prefers-reduced-motion:reduce){.cin-loader{display:none}}
+/* JDS logo intro: the mark wipes on left to right, the name rises in under it, then the cover fades */
+.cin-loader.skip{display:none}
+.cin-mark{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:clamp(20px,3vh,32px)}
+.cin-logo{display:block;width:auto;height:clamp(96px,22vw,176px);clip-path:inset(0 100% 0 0)}
+.cin-name{font-family:var(--sans);font-weight:800;font-size:clamp(15px,1.7vw,22px);line-height:1;letter-spacing:.02em;text-transform:uppercase;color:#F3ECDC;opacity:0;transform:translateY(10px)}
+.cin-sub{margin-top:calc(-1*clamp(8px,1.4vh,16px));font-family:'DM Mono',ui-monospace,monospace;font-weight:500;font-size:13px;line-height:1;letter-spacing:.3em;margin-right:-.3em;text-transform:uppercase;color:#C8C8C4;opacity:0;transform:translateY(10px)}
+.cin-loader.play .cin-logo{animation:cinWipe 1.15s cubic-bezier(.6,.05,.3,1) .1s forwards}
+.cin-loader.play .cin-name{animation:cinUp .7s cubic-bezier(.16,1,.3,1) .85s forwards}
+.cin-loader.play .cin-sub{animation:cinUp .7s cubic-bezier(.16,1,.3,1) 1.05s forwards}
+@keyframes cinWipe{to{clip-path:inset(0 0 0 0)}}
+@keyframes cinUp{to{opacity:1;transform:none}}
 /* tighter hand-off: the counter section rises over the hero while it fades to black */
 .spk{position:relative;z-index:7;margin-top:-29vh}
 @media(max-width:900px){.spk{margin-top:-24vh}}
@@ -784,7 +793,25 @@ nav{transition:transform .8s cubic-bezier(.16,1,.3,1)}
 </nav>
 
 <div class="wipe-wrap" id="heroWipeWrap">
-<div class="cin-loader" id="cinLoader" aria-hidden="true"><span class="cin-count" id="cinCount">00</span></div>
+<div class="cin-loader" id="cinLoader" aria-hidden="true">
+  <div class="cin-mark">
+    <svg class="cin-logo" viewBox="19 16 624 374" aria-hidden="true"><path fill="#F1BF57" fill-rule="evenodd" d="M101.3 17.7a34.1 34.1 0 1 0 .1 0zM607.8 258.7a34.2 34.2 0 1 0 .1 0zM66 108.6L132.6 96.4L131.8 268C131.8 324 107 356 78 371.500C60 378.500 38 383 21 388.200Q19 388.500 20.500 386.800C32 378 49 367 56 354C65 334 73.900 304 73.900 268L74.400 117Q74.300 113 66.500 110.400ZM188 17.800H318Q346.200 17.800 346.200 46V298Q346.200 327 318 327H189Q184.500 327 182.500 323L159.500 277Q157 270.500 163 270.500H193.300V74.200H163.500Q157 74.200 159.500 67L182 22Q184 17.800 188 17.800ZM250.800 74.200V270.500H288.500V74.200ZM398 17.800H523Q527 17.800 529 21L554.500 66Q557.500 73.900 550.500 73.900H426.800V148.400H538Q559 148.400 559 169V288Q556 324.700 528 324.700H407Q403 324.700 401 322L374.500 281Q371 273.800 378.500 273.800H502.300V199.900H389Q368.800 199.900 368.800 180V60Q371 17.800 398 17.800Z"/></svg>
+    <span class="cin-name">Daniel Sanchez</span>
+    <span class="cin-sub">Seattle</span>
+  </div>
+</div>
+<script>
+/* Start the logo intro right away, while the rest of the page is still loading. Once per visit. */
+(function(){
+  var l = document.getElementById('cinLoader'), seen = false;
+  try{ seen = sessionStorage.getItem('ds-home-intro') === '1'; }catch(e){}
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce || seen || /[?&]nointro\b/.test(location.search)){ l.classList.add('skip'); return; }
+  document.documentElement.style.overflow = 'hidden';
+  window.dsIntroStart = performance.now();
+  l.classList.add('play');
+})();
+</script>
 <div class="gdh-pin hold" id="gdhPin">
 <section class="gdh gdh-home" id="gdh">
   <canvas class="gdh-canvas" id="gdhCanvas" aria-hidden="true"></canvas>
@@ -1364,26 +1391,20 @@ nav{transition:transform .8s cubic-bezier(.16,1,.3,1)}
 })();
 </script>
 <script>
-/* Count loader: 00 to 100, then the photo and name reveal */
+/* Logo intro: hold until the logo has landed, then the photo and headline reveal */
 (function(){
-  var loader = document.getElementById('cinLoader'), count = document.getElementById('cinCount'), pin = document.getElementById('gdhPin');
+  var loader = document.getElementById('cinLoader'), pin = document.getElementById('gdhPin');
   if(!loader || !pin) return;
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var seen = false; try{ seen = sessionStorage.getItem('ds-home-intro') === '1'; }catch(e){}
   function reveal(){ void pin.offsetWidth; pin.classList.remove('hold'); }
-  if(reduce || seen || /[?&]nointro\b/.test(location.search)){ loader.classList.add('done'); reveal(); return; }
-  document.documentElement.style.overflow = 'hidden';
-  var t0 = performance.now(), DUR = 850;
-  (function tick(now){
-    var t = Math.min(1, (now - t0) / DUR), e = 1 - Math.pow(1 - t, 2.4), n = Math.round(e * 100);
-    count.textContent = (n < 10 ? '0' : '') + n;
-    if(t < 1) requestAnimationFrame(tick);
-    else setTimeout(function(){
-      loader.classList.add('done'); reveal();
-      document.documentElement.style.overflow = '';
-      try{ sessionStorage.setItem('ds-home-intro', '1'); }catch(e){}
-    }, 120);
-  })(t0);
+  if(loader.classList.contains('skip')){ reveal(); return; }
+  var HOLD = 3000;   // ms on screen before the fade
+  var t0 = window.dsIntroStart;
+  (function tick(){
+    if(performance.now() - t0 < HOLD){ requestAnimationFrame(tick); return; }
+    loader.classList.add('done'); reveal();
+    document.documentElement.style.overflow = '';
+    try{ sessionStorage.setItem('ds-home-intro', '1'); }catch(e){}
+  })();
 })();
 </script>
 </body>
